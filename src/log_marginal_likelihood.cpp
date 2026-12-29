@@ -33,7 +33,9 @@ arma::vec add_vectors(const List& vecs) {
   return sum;
 }
 
-// Optional cpp function to compute log marginal likelihood
+// Optional C++ version of approx_marginal_likelihood() (not used by the samplers).
+// It works on the columns passed in, so pass the same active set of predictors
+// for the two configurations being compared.
 // [[Rcpp::export]]
 double log_marginal_likelihood(
     const arma::vec& y0,
@@ -88,9 +90,9 @@ double log_marginal_likelihood(
   M_Ab = 0.5 * (M_Ab + M_Ab.t());
   double quad_Ab = dot(yAb, yAb) - as_scalar(Xty_Ab.t() * solve(M_Ab, Xty_Ab));
   double loglik_Ab =
-    lgamma(0.5 * (nAb + p - 1))
+    lgamma(0.5 * (nAb + 1))
     -0.5 * safe_log_det(M_Ab, "M_Ab")
-    -0.5 * (nAb + p -1) * log(0.5 * (quad_Ab + 1));
+    -0.5 * (nAb + 1) * log(0.5 * (quad_Ab + 1));
 
 
     arma::mat M_A = X0_X0_t + XtX_A + diagmat(inv_dA);
@@ -112,7 +114,8 @@ double log_marginal_likelihood(
         + dot(y0, y0) - as_scalar(X0_y0.t() * M_A_X0_y0) - 2 * as_scalar(Xty_A.t() * M_A_X0_y0);
       arma::vec b0 = X0_y0 - X0_X0_t * M_A_XA_yA - X0_X0_t * M_A_X0_y0;
       double quad_A_bMb = quad_A - as_scalar(b0.t() * M_delta_inv * b0);
-      double loglik_A = lgamma(0.5 * (n0 + nA + 2*p -1)) - 0.5 * (n0 + nA + 2*p -1) * log(0.5 * (quad_A_bMb + 1));
+      // Exponent (n + 1)/2, as in approx_marginal_likelihood() (previously (n + 2p - 1)/2)
+      double loglik_A = lgamma(0.5 * (n0 + nA + 1)) - 0.5 * (n0 + nA + 1) * log(0.5 * (quad_A_bMb + 1));
 
 
       return loglik_Ab + term1 + loglik_A;
