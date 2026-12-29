@@ -76,7 +76,7 @@ source data similarly, and this move lets the sampler move between them.}
 A list with posterior summaries and draws:
 \itemize{
 \item \code{BetaHat}, \code{BetaHatMedian}: posterior mean/median of \eqn{\beta}.
-\item \code{LeftCI}, \code{RightCI}: marginal \(100(1-alpha)\\%\) credible bounds.
+\item \code{LeftCI}, \code{RightCI}: marginal 100(1 - \code{alpha})\% credible bounds.
 \item \code{Sigma2Hat}, \code{TauHat}, \code{LambdaHat}: posterior means of \eqn{\sigma^2},
 \eqn{\tau}, and local shrinkage \eqn{\lambda_j}.
 \item \code{BetaSamples}, \code{LambdaSamples}, \code{TauSamples}, \code{Sigma2Samples}:

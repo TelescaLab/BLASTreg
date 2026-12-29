@@ -46,7 +46,7 @@
 #' A list with posterior summaries and draws:
 #'
 #' - `BetaHat`, `BetaHatMedian`: posterior mean/median of \eqn{\beta}.
-#' - `LeftCI`, `RightCI`: marginal \(100(1-alpha)\%\) credible bounds.
+#' - `LeftCI`, `RightCI`: marginal 100(1 - `alpha`)% credible bounds.
 #' - `Sigma2Hat`, `TauHat`, `LambdaHat`: posterior means of \eqn{\sigma^2},
 #'   \eqn{\tau}, and local shrinkage \eqn{\lambda_j}.
 #' - `BetaSamples`, `LambdaSamples`, `TauSamples`, `Sigma2Samples`:

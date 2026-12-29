@@ -1,11 +1,12 @@
 #' Bayesian Transfer Learning (Oracle, Gaussian) with Horseshoe Shrinkage
 #'
 #' Oracle BLAST-style regression for Gaussian outcomes with horseshoe prior.
-#' Known-informative-set setting; handles target-only edge case.
+#' Known-informative-set setting: pass only the target and the sources known to
+#' be informative. With no sources it reduces to target-only horseshoe regression.
 #' Supports optional empirical Bayes step.
 #'
-#' @param X Design matrix (target stacked over sources).
-#' @param y Outcome vector (target stacked over sources).
+#' @param X Design matrix (target stacked over the informative sources).
+#' @param y Outcome vector (target stacked over the informative sources).
 #' @param n.vec Integer vector: sizes c(n0, n1, ..., nK). n0 = target size.
 #' @param burn Integer burn-in.
 #' @param iter Integer saved draws after burn.
@@ -23,7 +24,15 @@
 #'
 #'
 #'
-#' @return List with posterior summaries and samples.
+#' @return A list with posterior summaries and draws:
+#' - `BetaHat`, `BetaHatMedian`: posterior mean/median of \eqn{\beta}.
+#' - `LeftCI`, `RightCI`: marginal 100(1 - `alpha`)% credible bounds.
+#' - `Sigma2Hat`, `TauHat`, `LambdaHat`: posterior means of the target residual
+#'   variance, global scale and local scales.
+#' - `BetaSamples`, `LambdaSamples`, `TauSamples`, `Sigma2Samples`: post-burn-in draws.
+#' - `wkSamples`: draws of the shared coefficients (omitted with no sources).
+#' - `kappa_0`, `kappa_k`: empirical Bayes hyperparameter traces (`kappa_k`
+#'   omitted with no sources).
 #'
 #'
 #' @examples

@@ -23,9 +23,9 @@ blast_oracle(
 )
 }
 \arguments{
-\item{X}{Design matrix (target stacked over sources).}
+\item{X}{Design matrix (target stacked over the informative sources).}
 
-\item{y}{Outcome vector (target stacked over sources).}
+\item{y}{Outcome vector (target stacked over the informative sources).}
 
 \item{n.vec}{Integer vector: sizes c(n0, n1, ..., nK). n0 = target size.}
 
@@ -50,11 +50,22 @@ ensuring \code{xi_delta >= xi_wk} and thus stronger/equal shrinkage on contrasts
 \item{progress_every}{Integer; print progress every this many iters (0=off).}
 }
 \value{
-List with posterior summaries and samples.
+A list with posterior summaries and draws:
+\itemize{
+\item \code{BetaHat}, \code{BetaHatMedian}: posterior mean/median of \eqn{\beta}.
+\item \code{LeftCI}, \code{RightCI}: marginal 100(1 - \code{alpha})\% credible bounds.
+\item \code{Sigma2Hat}, \code{TauHat}, \code{LambdaHat}: posterior means of the target residual
+variance, global scale and local scales.
+\item \code{BetaSamples}, \code{LambdaSamples}, \code{TauSamples}, \code{Sigma2Samples}: post-burn-in draws.
+\item \code{wkSamples}: draws of the shared coefficients (omitted with no sources).
+\item \code{kappa_0}, \code{kappa_k}: empirical Bayes hyperparameter traces (\code{kappa_k}
+omitted with no sources).
+}
 }
 \description{
 Oracle BLAST-style regression for Gaussian outcomes with horseshoe prior.
-Known-informative-set setting; handles target-only edge case.
+Known-informative-set setting: pass only the target and the sources known to
+be informative. With no sources it reduces to target-only horseshoe regression.
 Supports optional empirical Bayes step.
 }
 \examples{
