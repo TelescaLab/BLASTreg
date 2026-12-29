@@ -20,7 +20,9 @@ blast_select(
   iterEBstep = 0,
   gamma_init = NULL,
   enforce_delta_stronger_shrinkage = FALSE,
-  print_progress = FALSE
+  print_progress = FALSE,
+  fix_gamma = FALSE,
+  use_swap = TRUE
 )
 }
 \arguments{
@@ -60,6 +62,15 @@ for the target “contrast” block (delta) is lower-truncated at the current
 global scale of the informative/source block, enforcing xi_delta ≥ xi_source.}
 
 \item{print_progress}{Logical; if TRUE, prints iteration number every 100 iterations.}
+
+\item{fix_gamma}{Logical; if \code{TRUE}, the source selection step is skipped and
+\eqn{\gamma} stays at \code{gamma_init} (e.g. \code{gamma_init = rep(1, K)} includes all
+sources). Requires \code{gamma_init}.}
+
+\item{use_swap}{Logical; if \code{TRUE} (default), each iteration also proposes the
+complementary configuration \eqn{1 - \gamma}, accepted with the usual
+Metropolis-Hastings probability. A configuration and its complement can fit the
+source data similarly, and this move lets the sampler move between them.}
 }
 \value{
 A list with posterior summaries and draws:

@@ -90,12 +90,33 @@ safe_log_det <- function(M, label = "") {
   return(dd)
 }
 
+#' Active set of predictors for the approximate marginal likelihood
+#'
+#' Predictors whose average prior variance exceeds `cut1`, plus `n_random`
+#' predictors chosen at random, with at least `min_cols` predictors in all cases.
+#' The same active set must be used for the current and the proposed source
+#' configuration in a Metropolis-Hastings comparison; otherwise the ratio
+#' compares marginal likelihoods computed on different predictors.
+#' @noRd
+ml_active_set <- function(d_A, d_Ab, d_delta, cut1 = 0.1, n_random = 10, min_cols = 10) {
+  p  <- length(d_A)
+  vp <- (d_A + d_Ab + d_delta) / 3.0
+  keep <- vp > cut1
+  keep[sample(seq_len(p), min(n_random, p))] <- TRUE
+  if (sum(keep) < min(min_cols, p)) keep[order(vp, decreasing = TRUE)[seq_len(min(min_cols, p))]] <- TRUE
+  keep
+}
+
 #' Compute the marginal likelihood
+#'
+#' @param keep Optional logical vector (length p) giving the active set of
+#'   predictors. Pass the same `keep` when comparing two source configurations.
+#'   If `NULL`, an active set is drawn inside this call.
 #' @export
 approx_marginal_likelihood <- function(
     y0, yA, yAb,
     X0, XA, XAb,
-    d_A, d_Ab, d_delta, cut1 = 0.1)
+    d_A, d_Ab, d_delta, cut1 = 0.1, keep = NULL)
 {
   eps <- 1e-8
 
@@ -103,11 +124,8 @@ approx_marginal_likelihood <- function(
   nA  <- length(yA)
   nAb <- length(yAb)
 
-  # filtering effective zeros
-  vp  <- (d_A + d_Ab + d_delta)/3.0
-  vp[sample(seq(1,ncol(X0)),10)] = 10.0
-
-  keep <- vp > cut1
+  # filtering effective zeros (active set; shared across a comparison when supplied)
+  if (is.null(keep)) keep <- ml_active_set(d_A, d_Ab, d_delta, cut1 = cut1)
   X0  <- X0[, keep, drop = FALSE]
   XA  <- XA[, keep, drop = FALSE]
   XAb <- XAb[, keep, drop = FALSE]
@@ -123,6 +141,11 @@ approx_marginal_likelihood <- function(
 
   p <- ncol(X0)
 
+  # Exponents: integrating theta ~ N(0, sigma2 D) and sigma2 ~ IG(1/2, 1/2) out of
+  # y ~ N(Z theta, sigma2 I) gives Gamma((n+1)/2) ((q+1)/2)^(-(n+1)/2), which does not
+  # depend on the number of columns (previously (n+p-1)/2). The omitted |D|^(-1/2) and
+  # (2 pi)^(-n/2) terms cancel in the gamma ratio when both configurations use the
+  # same active set.
   # --- Loglik_Ab ---
   M_Ab <- crossprod(XAb) + diag(1 / d_Ab, p)
   M_Ab <- 0.5 * (M_Ab + t(M_Ab)) + eps * diag(p)
@@ -136,9 +159,9 @@ approx_marginal_likelihood <- function(
   quad_Ab <- drop(sum(yAb^2) - crossprod(Xty_Ab, tmp_Ab))
 
   loglik_Ab <-
-    lgamma(0.5 * (nAb + p - 1)) -
+    lgamma(0.5 * (nAb + 1)) -
     0.5 * logdet_Ab -
-    0.5 * (nAb + p - 1) * log(0.5 * (quad_Ab + 1))
+    0.5 * (nAb + 1) * log(0.5 * (quad_Ab + 1))
 
   # --- Loglik_A ---
   Z0 <- matrix(0, nrow = nA, ncol = p)
@@ -157,9 +180,9 @@ approx_marginal_likelihood <- function(
   quad_Z <- drop(sum(yy^2) - crossprod(Zty, tmp_Z))
 
   loglik_A <-
-    lgamma(0.5 * (nA + n0 + 2 * p - 1)) -
+    lgamma(0.5 * (nA + n0 + 1)) -
     0.5 * logdet_MZ -
-    0.5 * (nA + n0 + 2 * p - 1) * log(0.5 * (quad_Z + 1))
+    0.5 * (nA + n0 + 1) * log(0.5 * (quad_Z + 1))
 
   loglik_Ab + loglik_A
 }

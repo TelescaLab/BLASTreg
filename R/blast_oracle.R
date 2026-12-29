@@ -122,7 +122,7 @@ blast_oracle <- function(
     for (i in seq_len(nmc)) {
       samp <- exact_horseshoe_step(
         X = X0, y = y0,
-        eta = eta_0, xi = xi_0, Q = Q,
+        eta = eta_0, xi = xi_0, Q = Q0,  # target rows only
         w = w, s = s, a = a, b = b, p = p,
         sigma2 = sigma2_0, kappa = kappa_0, EB = EB,
         truncated_global_update = FALSE
