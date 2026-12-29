@@ -34,6 +34,13 @@
 #'   for the target “contrast” block (delta) is lower-truncated at the current
 #'   global scale of the informative/source block, enforcing xi_delta ≥ xi_source.
 #' @param print_progress Logical; if TRUE, prints iteration number every 100 iterations.
+#' @param fix_gamma Logical; if `TRUE`, the source selection step is skipped and
+#'   \eqn{\gamma} stays at `gamma_init` (e.g. `gamma_init = rep(1, K)` includes all
+#'   sources). Requires `gamma_init`.
+#' @param use_swap Logical; if `TRUE` (default), each iteration also proposes the
+#'   complementary configuration \eqn{1 - \gamma}, accepted with the usual
+#'   Metropolis-Hastings probability. A configuration and its complement can fit the
+#'   source data similarly, and this move lets the sampler move between them.
 #'
 #' @return
 #' A list with posterior summaries and draws:
@@ -74,8 +81,11 @@ blast_select <- function(
     iterEBstep = 0,
     gamma_init = NULL,
     enforce_delta_stronger_shrinkage = FALSE,
-    print_progress = FALSE
+    print_progress = FALSE,
+    fix_gamma = FALSE,
+    use_swap = TRUE
 ) {
+  if (fix_gamma && is.null(gamma_init)) stop("fix_gamma = TRUE requires gamma_init.")
   ## ----- Basic dimensions & bookkeeping -----
   p <- ncol(X)
   N <- sum(n.vec)
@@ -279,8 +289,8 @@ blast_select <- function(
     Sigma_delta <- (1 / xi_0)     * diag(1 / eta_0)
     Sigma_A_bar <- (1 / xi_A_bar) * diag(1 / eta_A_bar)
 
-    ## Metopolis update for Gamma
-    for (k in 1:K) {
+    ## Metropolis update for Gamma, one source at a time (skipped when fix_gamma)
+    for (k in seq_len(if (fix_gamma) 0 else K)) {
       gamma_tmp <- gamma
       gamma_old <- gamma[k]
       inds.tmp <- set_data_inds(gamma_tmp, n.vec)
@@ -326,6 +336,27 @@ blast_select <- function(
       }
       # MH Acceptance -----------------------------
       if(log(runif(1)) < ratio) gamma[k] <- gamma_tmp[k]
+    }
+
+    ## Swap move gamma -> 1 - gamma (see use_swap). The proposal is symmetric and,
+    ## with prior inclusion probability 0.5, gamma and 1 - gamma have equal prior
+    ## probability, so the MH ratio is the marginal likelihood ratio.
+    if (!fix_gamma && use_swap) {
+      gamma_sw <- 1 - gamma
+      keep_sw  <- ml_active_set(d_A = diag(Sigma_A), d_Ab = diag(Sigma_A_bar), d_delta = diag(Sigma_delta))
+      inds_cur <- set_data_inds(gamma, n.vec)
+      inds_sw  <- set_data_inds(gamma_sw, n.vec)
+      lp_cur <- approx_marginal_likelihood(
+        y0 = y_0, yA = y[inds_cur$ind.kA], yAb = y[inds_cur$ind.ni],
+        X0 = X_0, XA = X[inds_cur$ind.kA, , drop = FALSE], XAb = X[inds_cur$ind.ni, , drop = FALSE],
+        d_A = diag(Sigma_A), d_Ab = diag(Sigma_A_bar), d_delta = diag(Sigma_delta), keep = keep_sw)
+      lp_sw <- approx_marginal_likelihood(
+        y0 = y_0, yA = y[inds_sw$ind.kA], yAb = y[inds_sw$ind.ni],
+        X0 = X_0, XA = X[inds_sw$ind.kA, , drop = FALSE], XAb = X[inds_sw$ind.ni, , drop = FALSE],
+        d_A = diag(Sigma_A), d_Ab = diag(Sigma_A_bar), d_delta = diag(Sigma_delta), keep = keep_sw)
+      # tempered during burn-in, like the single-source updates
+      ratio_sw <- if (i < burn * 0.9) (lp_sw / p - lp_cur / p) * sqrt(i + 1) else lp_sw - lp_cur
+      if (log(runif(1)) < ratio_sw) gamma <- gamma_sw
     }
 
     if(print_progress == TRUE & i %% 100 == 0){
