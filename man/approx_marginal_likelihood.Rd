@@ -14,8 +14,14 @@ approx_marginal_likelihood(
   d_A,
   d_Ab,
   d_delta,
-  cut1 = 0.1
+  cut1 = 0.1,
+  keep = NULL
 )
+}
+\arguments{
+\item{keep}{Optional logical vector (length p) giving the active set of
+predictors. Pass the same \code{keep} when comparing two source configurations.
+If \code{NULL}, an active set is drawn inside this call.}
 }
 \description{
 Compute the marginal likelihood

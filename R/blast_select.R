@@ -284,10 +284,16 @@ blast_select <- function(
       gamma_tmp <- gamma
       gamma_old <- gamma[k]
       inds.tmp <- set_data_inds(gamma_tmp, n.vec)
+
+      # One active set of predictors for both the current and the proposed
+      # configuration, so that the ratio compares like with like
+      keep_k <- ml_active_set(d_A = diag(Sigma_A), d_Ab = diag(Sigma_A_bar), d_delta = diag(Sigma_delta))
+
       log_p0 <- approx_marginal_likelihood(
         y0 = y_0, yA = y[inds.tmp$ind.kA], yAb = y[inds.tmp$ind.ni],
         X0 = X_0, XA = X[inds.tmp$ind.kA, , drop = FALSE], XAb = X[inds.tmp$ind.ni, , drop = FALSE],
-        d_A = diag(Sigma_A), d_Ab = diag(Sigma_A_bar), d_delta = diag(Sigma_delta)
+        d_A = diag(Sigma_A), d_Ab = diag(Sigma_A_bar), d_delta = diag(Sigma_delta),
+        keep = keep_k
       )
       # proposal ---------------------------
       gamma_tmp[k] <- abs(gamma[k] - 1)
@@ -309,7 +315,8 @@ blast_select <- function(
       log_p1 <- approx_marginal_likelihood(
         y0 = y_0, yA = y[inds.tmp$ind.kA], yAb = y[inds.tmp$ind.ni],
         X0 = X_0, XA = X[inds.tmp$ind.kA, , drop = FALSE], XAb = X[inds.tmp$ind.ni, , drop = FALSE],
-        d_A = diag(Sigma_A), d_Ab = diag(Sigma_A_bar), d_delta = diag(Sigma_delta)
+        d_A = diag(Sigma_A), d_Ab = diag(Sigma_A_bar), d_delta = diag(Sigma_delta),
+        keep = keep_k
       )
       # ML ratio ----------------------------------
       if(i < burn*0.9){
